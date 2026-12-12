@@ -1,0 +1,16 @@
+# 자격증명/토큰 — 절대 커밋 금지
+.env
+.token_cache.json
+
+# 로그/산출물
+logs/
+*.log
+
+# 파이썬
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS
+.DS_Store

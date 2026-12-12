@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>KIWOOM AI TRADER · 모니터링 대시보드</title>
+<style>
+  /* ============================================================
+     키움 AI 자동매매 — 금융 터미널 스타일 대시보드
+     외부 CDN/폰트 없이 동작합니다. (시스템 폰트 + 인라인 SVG)
+     ============================================================ */
+  :root {
+    --bg: #070b12;
+    --bg-soft: #0b111c;
+    --panel: rgba(16, 24, 38, 0.86);
+    --panel-solid: #101826;
+    --panel-2: #131d2e;
+    --line: rgba(122, 148, 190, 0.14);
+    --line-strong: rgba(122, 148, 190, 0.26);
+    --text: #e8eefb;
+    --muted: #8296b5;
+    --muted-2: #5d6f8d;
+    --mint: #2ee6a8;
+    --mint-soft: rgba(46, 230, 168, 0.12);
+    --red: #ff5c7a;
+    --red-soft: rgba(255, 92, 122, 0.12);
+    --amber: #ffb020;
+    --amber-soft: rgba(255, 176, 32, 0.12);
+    --blue: #4d8dff;
+    --blue-soft: rgba(77, 141, 255, 0.12);
+    --violet: #9d7bff;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    --mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", "Apple SD Gothic Neo",
+            "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { min-height: 100%; }
+
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--text);
+    background:
+      radial-gradient(1200px 600px at 12% -8%, rgba(46, 230, 168, 0.10), transparent 60%),
+      radial-gradient(900px 500px at 92% 0%, rgba(77, 141, 255, 0.12), transparent 55%),
+      radial-gradient(800px 700px at 50% 110%, rgba(157, 123, 255, 0.08), transparent 60%),
+      var(--bg);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 배경 그리드 (터미널 감성) */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(122, 148, 190, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(122, 148, 190, 0.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 78%);
+    z-index: 0;
+  }
+
+  a { color: var(--blue); text-decoration: none; }
+
+  .shell { position: relative; z-index: 1; max-width: 1480px; margin: 0 auto; padding: 22px 26px 40px; }
+
+  /* ---------------- 상단 바 ---------------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    padding: 14px 18px; margin-bottom: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(9, 14, 23, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow);
+  }
+
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+
+  .logo {
+    width: 44px; height: 44px; flex: 0 0 44px;
+    display: grid; place-items: center;
+    border-radius: 13px;
+    font-weight: 800; font-size: 21px; letter-spacing: -0.5px;
+    color: #04110c;
+    background: linear-gradient(145deg, #59ffc4 0%, #2ee6a8 45%, #12b986 100%);
+    box-shadow: 0 0 0 1px rgba(46, 230, 168, 0.35), 0 10px 26px rgba(46, 230, 168, 0.22);
+  }
+
+  .brand h1 {
+    margin: 0; font-size: 17px; font-weight: 750; letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .brand h1 span { color: var(--mint); }
+  .brand p { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); letter-spacing: 0.04em; }
+
+  .topmeta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 11px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .mode-mock { color: #8fc0ff; background: var(--blue-soft); border-color: rgba(77, 141, 255, 0.35); }
+  .mode-real { color: #ff9fb2; background: var(--red-soft); border-color: rgba(255, 92, 122, 0.45); }
+  .mode-dry  { color: #ffd27a; background: var(--amber-soft); border-color: rgba(255, 176, 32, 0.38); }
+  .halt-off  { color: var(--mint); background: var(--mint-soft); border-color: rgba(46, 230, 168, 0.35); }
+  .halt-on   { color: var(--red); background: var(--red-soft); border-color: rgba(255, 92, 122, 0.5); animation: blink 1.6s infinite; }
+
+  .live {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(122, 148, 190, 0.06);
+    font-size: 11px; color: var(--muted); letter-spacing: 0.08em; font-weight: 700;
+  }
+  .live b { font-family: var(--mono); font-size: 11.5px; color: var(--text); letter-spacing: 0.02em; }
+  .live i {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--mint);
+    box-shadow: 0 0 0 0 rgba(46, 230, 168, 0.55); animation: pulse 2s infinite;
+  }
+  .live i.offline { background: var(--red); animation: none; }
+
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(46, 230, 168, 0.5); }
+    70% { box-shadow: 0 0 0 7px rgba(46, 230, 168, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(46, 230, 168, 0); }
+  }
+  @keyframes blink { 50% { opacity: 0.55; } }
+
+  /* ---------------- 카드 공통 ---------------- */
+  .card {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(19, 29, 46, 0.92), rgba(12, 19, 31, 0.92));
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.045), transparent 32%);
+  }
+
+  .panel { padding: 18px 18px 14px; }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .panel h2 {
+    margin: 0; font-size: 13px; font-weight: 750; letter-spacing: 0.06em;
+    color: #c7d6ef; text-transform: uppercase;
+  }
+  .panel h2::before {
+    content: ""; display: inline-block; width: 3px; height: 12px; margin-right: 9px;
+    border-radius: 2px; background: linear-gradient(var(--mint), var(--blue)); vertical-align: -1px;
+  }
+  .pill {
+    font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+    padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line);
+    background: rgba(122, 148, 190, 0.06); letter-spacing: 0.06em;
+  }
+
+  /* ---------------- KPI ---------------- */
+  .kpi-grid {
+    display: grid; gap: 14px; margin-bottom: 16px;
+    grid-template-columns: 1.55fr 1fr 1.1fr 1.05fr;
+  }
+
+  .kpi { padding: 16px 18px; min-height: 132px; display: flex; flex-direction: column; }
+  .kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .kpi-label { font-size: 11.5px; color: var(--muted); letter-spacing: 0.07em; font-weight: 650; text-transform: uppercase; }
+  .kpi-value {
+    margin-top: 8px; font-family: var(--mono); font-size: 27px; font-weight: 700;
+    letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15;
+  }
+  .kpi-value.small { font-size: 22px; }
+  .kpi-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); }
+  .kpi-sub b { color: #c9d8f0; font-family: var(--mono); font-weight: 600; }
+
+  .hero .spark { margin: 6px -8px -10px; height: 96px; }
+  .spark-svg { width: 100%; height: 100%; display: block; }
+
+  .up { color: var(--mint); }
+  .down { color: var(--red); }
+  .flat { color: var(--muted); }
+  .warn { color: var(--amber); }
+  .down-soft { color: #ff9fb2; }
+
+  .delta {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 8px; border-radius: 999px; font-family: var(--mono);
+    font-size: 11.5px; font-weight: 650;
+  }
+  .delta.up { background: var(--mint-soft); border: 1px solid rgba(46, 230, 168, 0.28); }
+  .delta.down { background: var(--red-soft); border: 1px solid rgba(255, 92, 122, 0.3); }
+  .delta.flat { background: rgba(122, 148, 190, 0.08); border: 1px solid var(--line); }
+
+  .kpi-split { display: grid; gap: 6px; margin-top: 10px; }
+  .split-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+  .split-row b { font-family: var(--mono); font-weight: 600; }
+
+  .switch-state {
+    display: flex; align-items: center; gap: 10px; margin-top: 10px;
+    padding: 9px 11px; border-radius: var(--radius-sm);
+    border: 1px solid var(--line); background: rgba(122, 148, 190, 0.05);
+  }
+  .switch-state.on { border-color: rgba(255, 92, 122, 0.4); background: var(--red-soft); }
+  .switch-dot { width: 10px; height: 10px; border-radius: 50%; background:var(--mint); box-shadow: 0 0 12px rgba(46,230,168,.6); flex:0 0 10px; }
+  .switch-state.on .switch-dot { background: var(--red); box-shadow: 0 0 12px rgba(255,92,122,.65); }
+  .switch-text { font-size: 12px; font-weight: 650; }
+  .switch-sub { display: block; font-size: 10.5px; color: var(--muted); font-weight: 500; margin-top: 1px; }
+
+  /* ---------------- 레이아웃 ---------------- */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 16px; margin-bottom: 16px; }
+  .col-main { display: grid; gap: 16px; min-width: 0; }
+  .col-side { display: grid; gap: 16px; align-content: start; }
+
+  /* ---------------- 테이블 ---------------- */
+  .table-wrap { overflow-x: auto; margin: 0 -6px; padding: 0 6px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em;
+    color: var(--muted); text-transform: uppercase;
+    padding: 8px 10px; white-space: nowrap;
+    background: #0e1726;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  tbody td { padding: 11px 10px; border-bottom: 1px solid rgba(122, 148, 190, 0.08); vertical-align: middle; }
+  tbody tr { transition: background 0.16s ease; }
+  tbody tr:hover { background: rgba(122, 148, 190, 0.055); }
+  tbody tr:last-child td { border-bottom: 0; }
+
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  .num.strong { color: #f2f7ff; font-weight: 650; }
+  .num .sub, td .sub { display: block; font-size: 10.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+
+  .stock { min-width: 108px; }
+  .stock-name { display: block; font-weight: 650; color: #eef4ff; letter-spacing: -0.01em; }
+  .stock-code { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--muted-2); letter-spacing: 0.04em; }
+
+  .side {
+    display: inline-block; min-width: 34px; text-align: center;
+    padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 750;
+  }
+  .side.buy { color: var(--mint); background: var(--mint-soft); }
+  .side.sell { color: var(--red); background: var(--red-soft); }
+
+  .reason { color: var(--muted); font-size: 11.5px; max-width: 320px; line-height: 1.45; }
+  .empty { padding: 34px 16px !important; text-align: center; color: var(--muted); }
+  .empty b { display: block; color: #c9d8f0; margin-bottom: 4px; }
+
+  .badge.tiny { font-size: 10px; padding: 3px 8px; gap: 5px; }
+  .badge.tiny::before { width: 5px; height: 5px; }
+  .badge.approve { color: var(--mint); background: var(--mint-soft); border-color: rgba(46,230,168,.3); }
+  .badge.hold { color: var(--red); background: var(--red-soft); border-color: rgba(255,92,122,.3); }
+  .badge.ok { color: var(--mint); background: var(--mint-soft); border-color: rgba(46,230,168,.28); }
+  .badge.idle { color: var(--muted); background: rgba(122,148,190,.08); border-color: var(--line); }
+  .badge.buy { color: var(--mint); background: var(--mint-soft); border-color: rgba(46,230,168,.3); }
+  .badge.sell { color: var(--red); background: var(--red-soft); border-color: rgba(255,92,122,.3); }
+  .badge.fill { color: var(--blue); background: var(--blue-soft); border-color: rgba(77,141,255,.32); }
+  .badge.reject { color: var(--amber); background: var(--amber-soft); border-color: rgba(255,176,32,.3); }
+  .badge.error, .badge.halt { color: var(--red); background: var(--red-soft); border-color: rgba(255,92,122,.35); }
+  .badge.unfilled { color: var(--violet); background: rgba(157,123,255,.12); border-color: rgba(157,123,255,.32); }
+
+  /* ---------------- 리스크 바 ---------------- */
+  .risk-cell { min-width: 160px; }
+  .riskbar { position: relative; height: 8px; border-radius: 99px; background: rgba(122, 148, 190, 0.1); }
+  .riskbar-track {
+    position: absolute; inset: 3px 0;
+    border-radius: 99px;
+    background: linear-gradient(90deg, rgba(255,92,122,.75), rgba(255,176,32,.7) 34%, rgba(46,230,168,.8));
+    opacity: 0.8;
+  }
+  .riskbar-entry, .riskbar-trigger {
+    position: absolute; top: -3px; width: 1.5px; height: 14px; background: rgba(232, 238, 251, 0.55);
+    border-radius: 2px;
+  }
+  .riskbar-trigger { background: rgba(46, 230, 168, 0.65); }
+  .riskbar-marker {
+    position: absolute; top: -4px; width: 12px; height: 16px; margin-left: -6px;
+    border-radius: 4px; background: #eef4ff; border: 2px solid #0b111c;
+    box-shadow: 0 0 0 1px rgba(232,238,251,.5), 0 2px 8px rgba(0,0,0,.5);
+  }
+  .riskbar-marker.up { background: var(--mint); }
+  .riskbar-marker.down { background: var(--red); }
+  .riskbar-labels { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted-2); margin-top: 5px; letter-spacing: 0.04em; }
+
+  /* ---------------- AI 카드 ---------------- */
+  .ai-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ai-card {
+    display: flex; gap: 12px; padding: 12px;
+    border: 1px solid var(--line); border-radius: var(--radius-sm);
+    background: rgba(9, 15, 25, 0.55);
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+  .ai-card:hover { transform: translateY(-2px); border-color: var(--line-strong); background: rgba(15, 24, 39, 0.8); }
+  .ai-card.ai-approve { border-left: 2px solid rgba(46, 230, 168, 0.55); }
+  .ai-card.ai-hold { border-left: 2px solid rgba(255, 92, 122, 0.5); }
+  .ai-ring { flex: 0 0 58px; }
+  .ring-svg { display: block; }
+  .ring-text { font-family: var(--mono); font-size: 12.5px; font-weight: 700; }
+  .ai-body { min-width: 0; flex: 1; }
+  .ai-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .ai-summary { margin: 7px 0 8px; font-size: 11.8px; color: #b9c8e2; line-height: 1.5; }
+  .ai-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    font-size: 9.8px; padding: 2px 7px; border-radius: 999px;
+    color: #ffb9c6; background: var(--red-soft); border: 1px solid rgba(255, 92, 122, 0.22);
+    letter-spacing: 0.02em;
+  }
+  .chip.ok { color: var(--mint); background: var(--mint-soft); border-color: rgba(46, 230, 168, 0.22); }
+  .ai-meta {
+    display: flex; justify-content: space-between; gap: 8px; margin-top: 9px;
+    font-family: var(--mono); font-size: 9.8px; color: var(--muted-2); letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* ---------------- 리스크 패널 ---------------- */
+  .risk-panel .gauge-wrap { display: grid; place-items: center; margin: 2px 0 8px; }
+  .gauge-svg { width: 100%; max-width: 250px; height: auto; }
+  .gauge-value { font-family: var(--mono); font-size: 26px; font-weight: 750; }
+  .gauge-label { font-family: var(--sans); font-size: 10.5px; fill: var(--muted); letter-spacing: 0.02em; }
+  .gauge-tick { font-family: var(--mono); font-size: 9px; fill: var(--muted-2); }
+
+  .rule-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 7px; }
+  .rule-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 10px; border-radius: 8px;
+    background: rgba(122, 148, 190, 0.05); border: 1px solid rgba(122, 148, 190, 0.08);
+    font-size: 11.5px; color: var(--muted);
+  }
+  .rule-list b { font-family: var(--mono); font-size: 11px; color: #d9e5f8; font-weight: 600; }
+  .rule-list .neg { color: #ff9fb2; }
+  .rule-list .pos { color: var(--mint); }
+
+  /* ---------------- 통계/정보 ---------------- */
+  .stat-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 7px 2px; border-bottom: 1px dashed rgba(122, 148, 190, 0.1);
+    font-size: 12px; color: var(--muted);
+  }
+  .stat-row:last-of-type { border-bottom: 0; }
+  .stat-row b { font-family: var(--mono); font-size: 15px; font-weight: 700; color: #e8eefb; }
+  .stat-bar { height: 5px; border-radius: 99px; background: rgba(122,148,190,.12); overflow: hidden; margin: 10px 0 6px; }
+  .stat-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--mint), var(--blue)); }
+  .stat-note { margin: 0; font-size: 10.5px; color: var(--muted-2); }
+
+  .info-panel code {
+    display: block; font-family: var(--mono); font-size: 10.5px; color: #9fb4d6;
+    padding: 7px 9px; border-radius: 7px; background: rgba(7, 11, 18, 0.6);
+    border: 1px solid var(--line); margin-bottom: 6px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .info-panel p { margin: 8px 0 0; font-size: 10.5px; color: var(--muted); }
+
+  .empty-card {
+    grid-column: 1 / -1; display: grid; gap: 4px; padding: 26px 14px; text-align: center;
+    color: var(--muted); border: 1px dashed var(--line-strong); border-radius: var(--radius-sm);
+    font-size: 12px;
+  }
+  .empty-card b { color: #c9d8f0; }
+
+  /* ---------------- 주문 ---------------- */
+  .orders { margin-top: 2px; }
+  .row-unfilled { background: rgba(157, 123, 255, 0.055); }
+
+  /* ---------------- 푸터 ---------------- */
+  footer {
+    display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    margin-top: 18px; padding: 14px 4px 0;
+    border-top: 1px solid var(--line);
+    color: var(--muted-2); font-size: 10.5px; letter-spacing: 0.02em;
+  }
+  footer b { color: var(--muted); font-weight: 600; }
+
+  /* ---------------- 반응형 ---------------- */
+  @media (max-width: 1180px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .layout { grid-template-columns: 1fr; }
+    .col-side { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .col-side .card { height: 100%; }
+  }
+  @media (max-width: 820px) {
+    .shell { padding: 14px 14px 30px; }
+    .topbar { flex-direction: column; align-items: flex-start; }
+    .topmeta { justify-content: flex-start; }
+    .kpi-grid { grid-template-columns: 1fr; }
+    .col-side { grid-template-columns: 1fr; }
+    .ai-grid { grid-template-columns: 1fr; }
+    .kpi-value { font-size: 24px; }
+    .hero .spark { height: 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">K</div>
+      <div>
+        <h1>KIWOOM <span>AI TRADER</span></h1>
+        <p>국내주식 단기/스윙 자동매매 · 모니터링 터미널</p>
+      </div>
+    </div>
+    <div class="topmeta">
+      <span class="badge {{MODE_CLASS}}">{{MODE_LABEL}}</span>
+      <span class="badge {{HALT_CLASS}}">{{HALT_LABEL}}</span>
+      <span class="live"><i id="live-dot"></i> LIVE <b id="clock">--:--:--</b></span>
+    </div>
+  </header>
+
+  <!-- ================= KPI ================= -->
+  <section class="kpi-grid" aria-label="계좌 요약">
+
+    <article class="card kpi hero">
+      <div class="kpi-head">
+        <span class="kpi-label">총 평가자산</span>
+        <span class="delta {{DAY_PNL_CLASS}}">{{DAY_PNL_PCT}}</span>
+      </div>
+      <div class="kpi-value">{{EQUITY}}</div>
+      <div class="spark">{{SPARKLINE}}</div>
+      <div class="kpi-foot">
+        <span class="kpi-sub">당일 <b class="{{DAY_PNL_CLASS}}">{{DAY_PNL}}</b></span>
+        <span class="kpi-sub">평가 <b>{{POSITIONS_EVAL}}</b></span>
+      </div>
+    </article>
+
+    <article class="card kpi">
+      <div class="kpi-head">
+        <span class="kpi-label">예수금 / 주문가능</span>
+      </div>
+      <div class="kpi-value small">{{CASH}}</div>
+      <div class="kpi-split">
+        <div class="split-row"><span>보유 평가금액</span><b>{{POSITIONS_EVAL}}</b></div>
+        <div class="split-row"><span>현금 비중</span><b>{{CASH_RATIO}}</b></div>
+      </div>
+      <div class="kpi-foot">
+        <span class="kpi-sub">최소 현금 여유 <b>{{CASH_BUFFER}}</b></span>
+      </div>
+    </article>
+
+    <article class="card kpi">
+      <div class="kpi-head">
+        <span class="kpi-label">일일 손익</span>
+        <span class="pill">DAY</span>
+      </div>
+      <div class="kpi-value small {{DAY_PNL_CLASS}}">{{DAY_PNL}}</div>
+      <div class="kpi-split">
+        <div class="split-row"><span>실현 손익</span><b class="{{REALIZED_CLASS}}">{{REALIZED}}</b></div>
+        <div class="split-row"><span>평가 손익</span><b class="{{UNREALIZED_CLASS}}">{{UNREALIZED}}</b></div>
+      </div>
+      <div class="kpi-foot">
+        <span class="kpi-sub">일 손실 한도 <b class="down">-{{LOSS_LIMIT}}%</b></span>
+        <span class="kpi-sub">사용 <b>{{LOSS_USED}}%</b></span>
+      </div>
+    </article>
+
+    <article class="card kpi">
+      <div class="kpi-head">
+        <span class="kpi-label">킬 스위치</span>
+        <span class="badge tiny {{HALT_CLASS}}">{{HALT_LABEL}}</span>
+      </div>
+      <div class="switch-state {{HALT_STATE_CLASS}}">
+        <span class="switch-dot"></span>
+        <div class="switch-text">
+          {{HALT_SHORT}}
+          <span class="switch-sub">{{HALT_REASON}}</span>
+        </div>
+      </div>
+      <div class="kpi-foot">
+        <span class="kpi-sub">연속 API 오류 <b>{{API_ERRORS}}/{{MAX_API_ERRORS}}</b></span>
+      </div>
+    </article>
+  </section>
+
+  <!-- ================= 본문 ================= -->
+  <section class="layout">
+
+    <div class="col-main">
+
+      <!-- 보유 종목 -->
+      <article class="card panel">
+        <div class="panel-head">
+          <h2>보유 종목 · 리스크 모니터</h2>
+          <span class="pill">{{POSITION_COUNT}} POSITIONS</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">종목</th>
+                <th scope="col" class="num">수량</th>
+                <th scope="col" class="num">매수가</th>
+                <th scope="col" class="num">현재가</th>
+                <th scope="col" class="num">수익률</th>
+                <th scope="col" class="num">손절가</th>
+                <th scope="col">트레일링</th>
+                <th scope="col">가격 위치</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{POSITION_ROWS}}
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- AI 로그 -->
+      <article class="card panel">
+        <div class="panel-head">
+          <h2>AI 애널리스트 판단 로그</h2>
+          <span class="pill">LAST {{AI_COUNT}} DECISIONS</span>
+        </div>
+        <div class="ai-grid">
+          {{AI_CARDS}}
+        </div>
+      </article>
+
+    </div>
+
+    <aside class="col-side">
+
+      <!-- 리스크 게이지 -->
+      <article class="card panel risk-panel">
+        <div class="panel-head">
+          <h2>리스크 게이지</h2>
+          <span class="pill">-{{LOSS_LIMIT}}% LIMIT</span>
+        </div>
+        <div class="gauge-wrap">
+          {{LOSS_GAUGE}}
+        </div>
+        <ul class="rule-list">
+          <li><span>기계적 손절</span><b class="neg">{{STOP_LOSS}}</b></li>
+          <li><span>트레일링 시작</span><b class="pos">{{TRAIL_TRIGGER}}</b></li>
+          <li><span>고점 대비 이탈</span><b class="neg">{{TRAIL_GAP}}</b></li>
+          <li><span>종목당 최대 비중</span><b>{{MAX_POSITION}}</b></li>
+          <li><span>최대 보유 종목</span><b>{{MAX_POSITIONS}}</b></li>
+        </ul>
+      </article>
+
+      <!-- 세션 통계 -->
+      <article class="card panel">
+        <div class="panel-head">
+          <h2>세션 통계</h2>
+          <span class="pill">TODAY</span>
+        </div>
+        {{STATS}}
+      </article>
+
+      <!-- 데이터 -->
+      <article class="card panel info-panel">
+        <div class="panel-head">
+          <h2>데이터 소스</h2>
+        </div>
+        <code title="{{STATE_PATH}}">{{STATE_PATH}}</code>
+        <code title="{{JOURNAL_PATH}}">{{JOURNAL_PATH}}</code>
+        <p>마지막 갱신 {{GENERATED_AT}}</p>
+        <p>자동 새로고침 <b id="countdown">{{REFRESH_SEC}}s</b> · 읽기 전용 화면</p>
+      </article>
+
+    </aside>
+  </section>
+
+  <!-- ================= 주문 ================= -->
+  <section class="card panel orders">
+    <div class="panel-head">
+      <h2>최근 주문 · 체결 · 미체결</h2>
+      <span class="pill">{{ORDER_COUNT}} EVENTS</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">시각</th>
+            <th scope="col">이벤트</th>
+            <th scope="col">종목</th>
+            <th scope="col">구분</th>
+            <th scope="col" class="num">수량</th>
+            <th scope="col" class="num">가격</th>
+            <th scope="col" class="num">금액</th>
+            <th scope="col">사유 / 상태</th>
+            <th scope="col" class="num">손익</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ORDER_ROWS}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span><b>KIWOOM AI TRADER</b> · {{MODE_NOTE}}</span>
+    <span>본 화면은 모니터링용이며 투자 조언이 아닙니다. 손실 책임은 사용자에게 있습니다.</span>
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    "use strict";
+    var REFRESH = {{REFRESH_SEC}};
+    var stamp = "{{STAMP}}";
+    var clockEl = document.getElementById("clock");
+    var countdownEl = document.getElementById("countdown");
+    var liveDot = document.getElementById("live-dot");
+    var nextCheck = Date.now() + REFRESH * 1000;
+
+    function renderClock() {
+      var now = new Date();
+      clockEl.textContent = now.toLocaleTimeString("ko-KR", { hour12: false });
+      var left = Math.max(0, Math.ceil((nextCheck - Date.now()) / 1000));
+      if (countdownEl) { countdownEl.textContent = left + "s"; }
+    }
+
+    function checkState() {
+      fetch("/api/state", { cache: "no-store" })
+        .then(function (res) { return res.json(); })
+        .then(function (payload) {
+          liveDot.classList.remove("offline");
+          var next = payload && payload.state ? payload.state.generated_at : null;
+          if (next && stamp && next !== stamp) {
+            window.location.reload();
+          }
+        })
+        .catch(function () {
+          liveDot.classList.add("offline");
+        });
+    }
+
+    setInterval(function () {
+      renderClock();
+      if (Date.now() >= nextCheck) {
+        nextCheck = Date.now() + REFRESH * 1000;
+        checkState();
+      }
+    }, 1000);
+
+    renderClock();
+  })();
+</script>
+</body>
+</html>

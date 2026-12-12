@@ -1,0 +1,4 @@
+requests>=2.31,<3
+python-dotenv>=1.0,<2
+
+# 대시보드(dashboard.py)는 파이썬 표준 라이브러리만 사용합니다(추가 설치 없음).
